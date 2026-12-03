@@ -1,9 +1,11 @@
 import path from 'path'
 import * as dotenv from 'dotenv'
-import { DynamoDBClient, PutItemCommand, ScanCommand, GetItemCommand, DeleteItemCommand } from '@aws-sdk/client-dynamodb'
+import { AttributeValue, DynamoDBClient, PutItemCommand, ScanCommand, GetItemCommand, UpdateItemCommand, DeleteItemCommand } from '@aws-sdk/client-dynamodb'
 import { marshall } from '@aws-sdk/util-dynamodb'
+import { ElectronicResolution } from 'domain/entities/ElectronicResolution.entity'
 import { Entity } from 'domain/entities/Entity.entity'
 import { EntityRepository } from '../../../../domain/repositories/Entity.repository'
+import { parseElectronicResolutionsFromItem } from './parseElectronicResolutions'
 
 dotenv.config({
   path: path.resolve(__dirname, '../../../../../.env')
@@ -47,13 +49,58 @@ export class DynamoDBEntityRepository implements EntityRepository {
         lastCreditSupportDocumentNumber: entity.lastCreditSupportDocumentNumber !== undefined
           ? Number(entity.lastCreditSupportDocumentNumber)
           : undefined,
-        planExpiredAt: entity.planExpiredAt ?? undefined
+        planExpiredAt: entity.planExpiredAt ?? undefined,
+        resolutions: entity.resolutions ?? undefined
       }, { removeUndefinedValues: true })
     }
     await this.client.send(new PutItemCommand(params))
 
     return entity
   }
+
+  /** Returns every entity in the table. */
+  async getAll (): Promise<Entity[]> {
+    const tableName = `${this._project}-${this._environment}-${this._table}`
+    const ids: string[] = []
+    let lastEvaluatedKey: Record<string, AttributeValue> | undefined
+
+    do {
+      const params: {
+        TableName: string
+        ExclusiveStartKey?: Record<string, AttributeValue>
+      } = {
+        TableName: tableName
+      }
+
+      if (lastEvaluatedKey !== undefined) {
+        params.ExclusiveStartKey = lastEvaluatedKey
+      }
+
+      const response = await this.client.send(new ScanCommand(params))
+      const items = response.Items ?? []
+
+      for (const item of items) {
+        if (item.id?.S === undefined || item.id.S === '') {
+          throw new Error('Found an entity item without id while scanning Entities')
+        }
+        ids.push(item.id.S)
+      }
+
+      lastEvaluatedKey = response.LastEvaluatedKey
+    } while (lastEvaluatedKey !== undefined)
+
+    const entities: Entity[] = []
+
+    for (const id of ids) {
+      const entity = await this.getById(id)
+      if (entity !== null) {
+        entities.push(entity)
+      }
+    }
+
+    return entities
+  }
+
   /*
   async getAll(): Promise<Entity[]> {
     const params = {
@@ -165,7 +212,8 @@ export class DynamoDBEntityRepository implements EntityRepository {
       lastCreditSupportDocumentNumber: item.lastCreditSupportDocumentNumber?.N !== undefined
         ? Number(item.lastCreditSupportDocumentNumber.N)
         : undefined,
-      planExpiredAt: item.planExpiredAt?.S ?? undefined
+      planExpiredAt: item.planExpiredAt?.S ?? undefined,
+      resolutions: parseElectronicResolutionsFromItem(item)
     }
 
     return entity
@@ -253,7 +301,8 @@ export class DynamoDBEntityRepository implements EntityRepository {
       lastCreditSupportDocumentNumber: item.lastCreditSupportDocumentNumber?.N !== undefined
         ? Number(item.lastCreditSupportDocumentNumber.N)
         : undefined,
-      planExpiredAt: item.planExpiredAt?.S ?? undefined
+      planExpiredAt: item.planExpiredAt?.S ?? undefined,
+      resolutions: parseElectronicResolutionsFromItem(item)
     }
 
     return entity
@@ -297,6 +346,21 @@ export class DynamoDBEntityRepository implements EntityRepository {
     await this.client.send(new PutItemCommand(params))
 
     return entity
+  }
+
+  /** Writes only the resolutions array and leaves flat resolution attributes unchanged. */
+  async saveResolutions (entityId: string, resolutions: ElectronicResolution[]): Promise<void> {
+    const params = {
+      TableName: `${this._project}-${this._environment}-${this._table}`,
+      Key: marshall({
+        id: entityId
+      }),
+      UpdateExpression: 'SET resolutions = :resolutions',
+      ExpressionAttributeValues: marshall({
+        ':resolutions': resolutions
+      }, { removeUndefinedValues: true })
+    }
+    await this.client.send(new UpdateItemCommand(params))
   }
 
   /** Deletes an entity by id. */

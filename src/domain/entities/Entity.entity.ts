@@ -1,3 +1,5 @@
+import { ElectronicResolution } from './ElectronicResolution.entity'
+
 export interface Signatory {
   name: string
   lastname: string
@@ -44,4 +46,5 @@ export interface Entity {
   lastCreditSupportDocumentNumber?: number
   prefix?: string
   planExpiredAt?: string
+  resolutions?: ElectronicResolution[]
 }
