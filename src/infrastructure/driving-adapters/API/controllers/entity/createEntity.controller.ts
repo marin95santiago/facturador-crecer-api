@@ -17,22 +17,7 @@ export const createEntity = async (req: Request, res: Response, next: NextFuncti
     email,
     phone,
     apiKeyPlemsi,
-    state,
-    resolution,
-    resolutionText,
-    lastElectronicBillNumber,
-    resolutionNC,
-    resolutionTextNC,
-    lastCreditNumber,
-    prefixNC,
-    resolutionDS,
-    resolutionTextDS,
-    lastSupportDocumentNumber,
-    prefix,
-    resolutionNCDS,
-    resolutionTextNCDS,
-    prefixNCDS,
-    lastCreditSupportDocumentNumber
+    state
   } = req.body
 
   const { sessionUser } = req.params
@@ -58,22 +43,7 @@ export const createEntity = async (req: Request, res: Response, next: NextFuncti
       email,
       phone,
       apiKeyPlemsi,
-      state: state || 'ACTIVE',
-      resolution,
-      resolutionText,
-      lastElectronicBillNumber,
-      resolutionNC,
-      resolutionTextNC,
-      lastCreditNumber,
-      prefixNC,
-      resolutionDS,
-      resolutionTextDS,
-      lastSupportDocumentNumber,
-      prefix,
-      resolutionNCDS,
-      resolutionTextNCDS,
-      prefixNCDS,
-      lastCreditSupportDocumentNumber
+      state: state || 'ACTIVE'
     })
 
     res.json(entityCreated)

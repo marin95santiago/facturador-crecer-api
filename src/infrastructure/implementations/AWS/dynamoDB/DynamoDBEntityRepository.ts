@@ -18,43 +18,7 @@ export class DynamoDBEntityRepository implements EntityRepository {
   private readonly _table: string = 'Entities'
 
   async save(entity: Entity): Promise<Entity> {
-    const params = {
-      TableName: `${this._project}-${this._environment}-${this._table}`,
-      Item: marshall({
-        id: entity.id ?? '',
-        name: entity.name ?? '',
-        entityTypeCode: entity.entityTypeCode ?? '',
-        document: entity.document ?? '',
-        dv: entity.dv ? Number(entity.dv) : 0,
-        prefix: entity.prefix ?? undefined,
-        signatories: entity.signatories ?? undefined,
-        address: entity.address ?? undefined,
-        email: entity.email ?? '',
-        phone: entity.phone ?? undefined,
-        apiKeyPlemsi: entity.apiKeyPlemsi ?? undefined,
-        state: entity.state ?? '',
-        resolution: entity.resolution ?? undefined,
-        resolutionText: entity.resolutionText ?? undefined,
-        resolutionDS: entity.resolutionDS ?? undefined,
-        resolutionTextDS: entity.resolutionTextDS ?? undefined,
-        lastElectronicBillNumber: entity.lastElectronicBillNumber ? Number(entity.lastElectronicBillNumber) : undefined,
-        lastSupportDocumentNumber: entity.lastSupportDocumentNumber ? Number(entity.lastSupportDocumentNumber) : undefined,
-        resolutionNC: entity.resolutionNC ?? undefined,
-        resolutionTextNC: entity.resolutionTextNC ?? undefined,
-        prefixNC: entity.prefixNC ?? undefined,
-        lastCreditNumber: entity.lastCreditNumber ? Number(entity.lastCreditNumber) : undefined,
-        resolutionNCDS: entity.resolutionNCDS ?? undefined,
-        resolutionTextNCDS: entity.resolutionTextNCDS ?? undefined,
-        prefixNCDS: entity.prefixNCDS ?? undefined,
-        lastCreditSupportDocumentNumber: entity.lastCreditSupportDocumentNumber !== undefined
-          ? Number(entity.lastCreditSupportDocumentNumber)
-          : undefined,
-        planExpiredAt: entity.planExpiredAt ?? undefined,
-        resolutions: entity.resolutions ?? undefined
-      }, { removeUndefinedValues: true })
-    }
-    await this.client.send(new PutItemCommand(params))
-
+    await this.putEntity(entity)
     return entity
   }
 
@@ -153,7 +117,6 @@ export class DynamoDBEntityRepository implements EntityRepository {
       entityTypeCode: item.entityTypeCode.S ?? '',
       document: item.document.S ?? '',
       dv: item.dv ? Number(item.dv.N) : 0,
-      prefix: item.prefix ? item.prefix.S : undefined,
       address: item.address?.M !== undefined
         ?
           {
@@ -196,22 +159,6 @@ export class DynamoDBEntityRepository implements EntityRepository {
           }
         })
         : undefined,
-      resolution: item.resolution?.S ?? undefined,
-      resolutionText: item.resolutionText?.S ?? undefined,
-      resolutionDS: item.resolutionDS?.S ?? undefined,
-      resolutionTextDS: item.resolutionTextDS?.S ?? undefined,
-      lastElectronicBillNumber: item.lastElectronicBillNumber?.N ? Number(item.lastElectronicBillNumber.N) : undefined,
-      lastSupportDocumentNumber: item.lastSupportDocumentNumber?.N ? Number(item.lastSupportDocumentNumber.N) : undefined,
-      resolutionNC: item.resolutionNC?.S ?? undefined,
-      resolutionTextNC: item.resolutionTextNC?.S ?? undefined,
-      prefixNC: item.prefixNC?.S ?? undefined,
-      lastCreditNumber: item.lastCreditNumber?.N ? Number(item.lastCreditNumber.N) : undefined,
-      resolutionNCDS: item.resolutionNCDS?.S ?? undefined,
-      resolutionTextNCDS: item.resolutionTextNCDS?.S ?? undefined,
-      prefixNCDS: item.prefixNCDS?.S ?? undefined,
-      lastCreditSupportDocumentNumber: item.lastCreditSupportDocumentNumber?.N !== undefined
-        ? Number(item.lastCreditSupportDocumentNumber.N)
-        : undefined,
       planExpiredAt: item.planExpiredAt?.S ?? undefined,
       resolutions: parseElectronicResolutionsFromItem(item)
     }
@@ -242,7 +189,6 @@ export class DynamoDBEntityRepository implements EntityRepository {
       entityTypeCode: item.entityTypeCode.S ?? '',
       document: item.document.S ?? '',
       dv: item.dv ? Number(item.dv.N) : 0,
-      prefix: item.prefix ? item.prefix.S : undefined,
       address: item.address?.M !== undefined
         ?
           {
@@ -285,22 +231,6 @@ export class DynamoDBEntityRepository implements EntityRepository {
           }
         })
         : undefined,
-      resolution: item.resolution?.S ?? undefined,
-      resolutionText: item.resolutionText?.S ?? undefined,
-      resolutionDS: item.resolutionDS?.S ?? undefined,
-      resolutionTextDS: item.resolutionTextDS?.S ?? undefined,
-      lastElectronicBillNumber: item.lastElectronicBillNumber?.N ? Number(item.lastElectronicBillNumber.N) : undefined,
-      lastSupportDocumentNumber: item.lastSupportDocumentNumber?.N ? Number(item.lastSupportDocumentNumber.N) : undefined,
-      resolutionNC: item.resolutionNC?.S ?? undefined,
-      resolutionTextNC: item.resolutionTextNC?.S ?? undefined,
-      prefixNC: item.prefixNC?.S ?? undefined,
-      lastCreditNumber: item.lastCreditNumber?.N ? Number(item.lastCreditNumber.N) : undefined,
-      resolutionNCDS: item.resolutionNCDS?.S ?? undefined,
-      resolutionTextNCDS: item.resolutionTextNCDS?.S ?? undefined,
-      prefixNCDS: item.prefixNCDS?.S ?? undefined,
-      lastCreditSupportDocumentNumber: item.lastCreditSupportDocumentNumber?.N !== undefined
-        ? Number(item.lastCreditSupportDocumentNumber.N)
-        : undefined,
       planExpiredAt: item.planExpiredAt?.S ?? undefined,
       resolutions: parseElectronicResolutionsFromItem(item)
     }
@@ -309,43 +239,46 @@ export class DynamoDBEntityRepository implements EntityRepository {
   }
   
   async update(entity: Entity): Promise<Entity> {
-    const params = {
-      TableName: `${this._project}-${this._environment}-${this._table}`,
-      Item: marshall({
-        id: entity.id ?? '',
-        name: entity.name ?? '',
-        entityTypeCode: entity.entityTypeCode ?? '',
-        document: entity.document ?? '',
-        dv: entity.dv ? Number(entity.dv) : 0,
-        prefix: entity.prefix ?? undefined,
-        signatories: entity.signatories ?? undefined,
-        address: entity.address ?? undefined,
-        email: entity.email ?? '',
-        phone: entity.phone ?? undefined,
-        apiKeyPlemsi: entity.apiKeyPlemsi ?? undefined,
-        state: entity.state ?? '',
-        resolution: entity.resolution ?? undefined,
-        resolutionText: entity.resolutionText ?? undefined,
-        resolutionDS: entity.resolutionDS ?? undefined,
-        resolutionTextDS: entity.resolutionTextDS ?? undefined,
-        lastElectronicBillNumber: entity.lastElectronicBillNumber ? Number(entity.lastElectronicBillNumber) : undefined,
-        lastSupportDocumentNumber: entity.lastSupportDocumentNumber ? Number(entity.lastSupportDocumentNumber) : undefined,
-        resolutionNC: entity.resolutionNC ?? undefined,
-        resolutionTextNC: entity.resolutionTextNC ?? undefined,
-        prefixNC: entity.prefixNC ?? undefined,
-        lastCreditNumber: entity.lastCreditNumber ? Number(entity.lastCreditNumber) : undefined,
-        resolutionNCDS: entity.resolutionNCDS ?? undefined,
-        resolutionTextNCDS: entity.resolutionTextNCDS ?? undefined,
-        prefixNCDS: entity.prefixNCDS ?? undefined,
-        lastCreditSupportDocumentNumber: entity.lastCreditSupportDocumentNumber !== undefined
-          ? Number(entity.lastCreditSupportDocumentNumber)
-          : undefined,
-        planExpiredAt: entity.planExpiredAt ?? undefined
-      })
-    }
-    await this.client.send(new PutItemCommand(params))
-
+    await this.putEntity(entity)
     return entity
+  }
+
+  /** Writes the entity and keeps stored attributes that this model does not map. */
+  private async putEntity(entity: Entity): Promise<void> {
+    const tableName = `${this._project}-${this._environment}-${this._table}`
+    const item = marshall({
+      id: entity.id ?? '',
+      name: entity.name ?? '',
+      entityTypeCode: entity.entityTypeCode ?? '',
+      document: entity.document ?? '',
+      dv: entity.dv ? Number(entity.dv) : 0,
+      signatories: entity.signatories ?? undefined,
+      address: entity.address ?? undefined,
+      email: entity.email ?? '',
+      phone: entity.phone ?? undefined,
+      apiKeyPlemsi: entity.apiKeyPlemsi ?? undefined,
+      state: entity.state ?? '',
+      planExpiredAt: entity.planExpiredAt ?? undefined,
+      resolutions: entity.resolutions ?? undefined
+    }, { removeUndefinedValues: true })
+
+    const current = await this.client.send(new GetItemCommand({
+      TableName: tableName,
+      Key: marshall({ id: entity.id ?? '' })
+    }))
+
+    if (current.Item !== undefined) {
+      for (const attributeName of Object.keys(current.Item)) {
+        if (item[attributeName] === undefined) {
+          item[attributeName] = current.Item[attributeName]
+        }
+      }
+    }
+
+    await this.client.send(new PutItemCommand({
+      TableName: tableName,
+      Item: item
+    }))
   }
 
   /** Writes only the resolutions array and leaves flat resolution attributes unchanged. */

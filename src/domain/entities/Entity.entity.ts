@@ -30,21 +30,6 @@ export interface Entity {
   phone?: string
   apiKeyPlemsi?: string
   state: string
-  resolution?: string
-  resolutionText?: string,
-  resolutionDS?: string
-  resolutionTextDS?: string,
-  lastElectronicBillNumber?: number
-  lastSupportDocumentNumber?: number
-  resolutionNC?: string
-  resolutionTextNC?: string
-  prefixNC?: string
-  lastCreditNumber?: number
-  resolutionNCDS?: string
-  resolutionTextNCDS?: string
-  prefixNCDS?: string
-  lastCreditSupportDocumentNumber?: number
-  prefix?: string
   planExpiredAt?: string
   resolutions?: ElectronicResolution[]
 }

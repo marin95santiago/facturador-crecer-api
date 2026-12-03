@@ -3,9 +3,6 @@ import { ExistEntityByDocumentService } from '../../../domain/services/entity/Ex
 import { EntityAlreadyExistException } from '../../../domain/exceptions/entity/EntityAlreadyExist.exception'
 import { Entity } from '../../../domain/entities/Entity.entity'
 import { MissingPropertyException } from '../../../domain/exceptions/common/MissingProperty.exception'
-import { buildResolutionsFromLegacyEntity } from '../../../domain/services/entity/EntityElectronicResolution.service'
-
-const DEFAULT_SUPPORT_DOCUMENT_PREFIX = 'SETT'
 
 export class EntityCreatorUseCase {
   private readonly _entityRepository: EntityRepository
@@ -16,7 +13,7 @@ export class EntityCreatorUseCase {
     this._existEntityByDocumentService = new ExistEntityByDocumentService(entityRepository)
   }
 
-  /** Creates an entity and copies any flat resolution fields into resolutions once. */
+  /** Creates an entity. Resolutions start empty until the control user adds them. */
   async run (body: Entity): Promise<Entity> {
     if (body.name === undefined || body.name === '') throw new MissingPropertyException('name')
     if (body.entityTypeCode === undefined || body.entityTypeCode === '') throw new MissingPropertyException('entityTypeCode')
@@ -32,12 +29,7 @@ export class EntityCreatorUseCase {
     }
 
     if (!Array.isArray(body.resolutions)) {
-      let supportDocumentPrefix = DEFAULT_SUPPORT_DOCUMENT_PREFIX
-      const configuredPrefix = process.env.PREFIX_SUPPORT_DOCUMENT_PLEMSI
-      if (configuredPrefix !== undefined && configuredPrefix.trim() !== '') {
-        supportDocumentPrefix = configuredPrefix.trim()
-      }
-      body.resolutions = buildResolutionsFromLegacyEntity(body, supportDocumentPrefix)
+      body.resolutions = []
     }
 
     await this._entityRepository.save(body)
