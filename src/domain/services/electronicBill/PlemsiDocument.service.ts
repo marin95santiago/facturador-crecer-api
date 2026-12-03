@@ -112,6 +112,46 @@ export class PlemsiDocumentService {
     }
   }
 
+  /** Fetches invoice AttachedDocument XML from Plemsi and returns decoded bytes plus filename. */
+  async getElectronicInvoiceXml(entity: Entity, cude: string): Promise<{ buffer: Buffer; filename: string }> {
+    try {
+      if (!entity.apiKeyPlemsi) {
+        throw new Error('Clave de Plemsi no configurada para esta entidad');
+      }
+
+      const trimmedCude = cude.trim();
+      const url = `${URL_PLEMSI}/billing/invoice/xml/${trimmedCude}`;
+
+      const response = await axios.get(url, {
+        headers: {
+          Authorization: `Bearer ${entity.apiKeyPlemsi}`
+        }
+      });
+
+      const plemsiResponse = response.data;
+      const attachedDocumentB64 = plemsiResponse?.data?.AttachedDocumentB64;
+      const filenameFromProvider = plemsiResponse?.data?.Filename;
+
+      if (!attachedDocumentB64 || typeof attachedDocumentB64 !== 'string') {
+        throw new Error('No se pudo obtener el XML de la factura electrónica');
+      }
+      if (!filenameFromProvider || typeof filenameFromProvider !== 'string') {
+        throw new Error('No se pudo obtener el nombre del archivo XML');
+      }
+
+      let filename = filenameFromProvider;
+      if (!filename.toLowerCase().endsWith('.xml')) {
+        filename = `${filename}.xml`;
+      }
+
+      const buffer = Buffer.from(attachedDocumentB64, 'base64');
+      return { buffer, filename };
+    } catch (error: unknown) {
+      console.log('Error obteniendo XML de factura electrónica:', error);
+      throw error;
+    }
+  }
+
   /**
    * Obtiene un documento soporte electrónico por CUDE
    * @param entity - Entidad con información de la empresa

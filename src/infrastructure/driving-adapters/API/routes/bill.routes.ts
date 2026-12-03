@@ -6,6 +6,7 @@ import {
   getAllElectronicBillsController,
   getElectronicBillByNumberController,
   getElectronicInvoiceHTMLController,
+  getElectronicInvoiceXMLController,
   getElectronicBillSchedulesController,
   getElectronicBillsFromPlemsiController,
   getCreditNotesFromPlemsiController,
@@ -23,6 +24,7 @@ route.get('/electronic/schedule', validateToken, getElectronicBillSchedulesContr
 route.delete('/electronic/schedule/:code', validateToken, deleteElectronicBillScheduleController)
 route.get('/electronic/:number', validateToken, getElectronicBillByNumberController)
 route.get('/electronic/:number/html', validateToken, getElectronicInvoiceHTMLController)
+route.get('/electronic/:cude/xml', validateToken, getElectronicInvoiceXMLController)
 route.post('/electronic', validateToken, createElectronicBillController)
 route.post('/electronic/:number/present-credit', validateToken, presentElectronicBillCreditNoteController)
 
