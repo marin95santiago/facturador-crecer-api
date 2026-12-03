@@ -15,32 +15,130 @@ export enum PaymentMethod {
   CONSIGNACION_BANCARIA = 42,
 }
 
-// Función para convertir números a letras (versión simple)
-const numberToWords = (num: number): string => {
+/** Converts a number to its Spanish words representation, including cents. */
+const numberToWords = (num: number | string | { toString(): string }): string => {
+  let n = parseFloat(String(num));
+  if (Number.isNaN(n)) return 'número inválido';
   const ones = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
   const tens = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
   const teens = ['diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve'];
-  
-  if (num === 0) return 'cero';
-  if (num < 10) return ones[num];
-  if (num < 20) return teens[num - 10];
-  if (num < 100) {
-    const ten = Math.floor(num / 10);
-    const one = num % 10;
-    return tens[ten] + (one > 0 ? ' y ' + ones[one] : '');
+  const hundreds = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+
+  if (!Number.isFinite(n) || n < 0) return 'número inválido';
+  if (n >= 1e18) return 'número muy grande';
+
+  const intPart = Math.floor(n);
+  const decimalPart = Math.round((n - intPart) * 100);
+
+  if (intPart === 0 && decimalPart === 0) return 'cero';
+
+  n = intPart;
+
+  if (n === 0 && decimalPart > 0) {
+    return numberToWords(decimalPart) + ' centavos';
   }
-  if (num < 1000) {
-    const hundred = Math.floor(num / 100);
-    const remainder = num % 100;
-    return (hundred === 1 ? 'ciento' : ones[hundred] + 'cientos') + 
-           (remainder > 0 ? ' ' + numberToWords(remainder) : '');
+
+  const withCents = (words: string): string => {
+    if (decimalPart > 0) {
+      return words + ' con ' + numberToWords(decimalPart) + ' centavos';
+    }
+    return words;
+  };
+
+  if (n === 0) return withCents('cero');
+  if (n < 10) return withCents(ones[n]);
+  if (n < 20) return withCents(teens[n - 10]);
+
+  if (n < 100) {
+    const ten = Math.floor(n / 10);
+    const one = n % 10;
+    if (ten === 2 && one > 0) {
+      return withCents('veinti' + ones[one]);
+    }
+    if (one > 0) {
+      return withCents(tens[ten] + ' y ' + ones[one]);
+    }
+    return withCents(tens[ten]);
   }
-  if (num < 1000000) {
-    const thousand = Math.floor(num / 1000);
-    const remainder = num % 1000;
-    return numberToWords(thousand) + ' mil' + 
-           (remainder > 0 ? ' ' + numberToWords(remainder) : '');
+
+  if (n < 1000) {
+    const hundred = Math.floor(n / 100);
+    const remainder = n % 100;
+    let hundredText = hundreds[hundred];
+    if (n === 100) {
+      hundredText = 'cien';
+    }
+    if (remainder > 0) {
+      return withCents(hundredText + ' ' + numberToWords(remainder));
+    }
+    return withCents(hundredText);
   }
+
+  if (n < 1000000) {
+    const thousand = Math.floor(n / 1000);
+    const remainder = n % 1000;
+    let thousandText = numberToWords(thousand) + ' mil';
+    if (thousand === 1) {
+      thousandText = 'mil';
+    }
+    if (remainder > 0) {
+      return withCents(thousandText + ' ' + numberToWords(remainder));
+    }
+    return withCents(thousandText);
+  }
+
+  if (n < 1000000000) {
+    const million = Math.floor(n / 1000000);
+    const remainder = n % 1000000;
+    let millionText = numberToWords(million) + ' millones';
+    if (million === 1) {
+      millionText = 'un millón';
+    }
+    if (remainder > 0) {
+      return withCents(millionText + ' ' + numberToWords(remainder));
+    }
+    return withCents(millionText);
+  }
+
+  if (n < 1000000000000) {
+    const billion = Math.floor(n / 1000000000);
+    const remainder = n % 1000000000;
+    let billionText = numberToWords(billion) + ' mil millones';
+    if (billion === 1) {
+      billionText = 'mil millones';
+    }
+    if (remainder > 0) {
+      return withCents(billionText + ' ' + numberToWords(remainder));
+    }
+    return withCents(billionText);
+  }
+
+  if (n < 1e15) {
+    const trillion = Math.floor(n / 1e12);
+    const remainder = n % 1e12;
+    let trillionText = numberToWords(trillion) + ' billones';
+    if (trillion === 1) {
+      trillionText = 'un billón';
+    }
+    if (remainder > 0) {
+      return withCents(trillionText + ' ' + numberToWords(remainder));
+    }
+    return withCents(trillionText);
+  }
+
+  if (n < 1e18) {
+    const quadrillion = Math.floor(n / 1e15);
+    const remainder = n % 1e15;
+    let quadrillionText = numberToWords(quadrillion) + ' mil billones';
+    if (quadrillion === 1) {
+      quadrillionText = 'mil billones';
+    }
+    if (remainder > 0) {
+      return withCents(quadrillionText + ' ' + numberToWords(remainder));
+    }
+    return withCents(quadrillionText);
+  }
+
   return 'número muy grande';
 };
 
@@ -201,7 +299,7 @@ export const generateElectronicInvoiceHTML = async (responseData: any, company: 
 
   // Convertir total a letras
   const totalAmount = parseFloat(invoice.legal_monetary_totals?.payable_amount || '0');
-  const totalInWords = numberToWords(Math.floor(totalAmount)) + ' pesos colombianos';
+  const totalInWords = numberToWords(totalAmount) + ' pesos colombianos';
 
   // Información de pago
   const paymentForm = invoice.payment_form?.[0] || invoice.payment_form;
@@ -555,7 +653,7 @@ export const generateElectronicSupportDocumentHTML = async (responseData: any, c
 
   // Convertir total a letras
   const totalAmount = parseFloat(supportDocument.legal_monetary_totals?.payable_amount || '0');
-  const totalInWords = numberToWords(Math.floor(totalAmount)) + ' pesos colombianos';
+  const totalInWords = numberToWords(totalAmount) + ' pesos colombianos';
 
   // Información de pago
   const paymentForm = supportDocument.payment_form;
@@ -921,7 +1019,7 @@ export const generateElectronicCreditNoteHTML = async (responseData: any, compan
   const total = formatCurrency(creditNote.legal_monetary_totals?.payable_amount || 0);
 
   const totalAmount = parseFloat(creditNote.legal_monetary_totals?.payable_amount || '0');
-  const totalInWords = numberToWords(Math.floor(totalAmount)) + ' pesos colombianos';
+  const totalInWords = numberToWords(totalAmount) + ' pesos colombianos';
 
   const status = creditNote.state;
   const isValid = creditNote.response?.data?.IsValid === 'true';
@@ -1368,7 +1466,7 @@ export const generateElectronicCreditNoteSupportDocumentHTML = async (responseDa
   const total = formatCurrency(Number(legalTotals?.payable_amount ?? 0))
 
   const totalAmount = parseFloat(String(legalTotals?.payable_amount ?? '0'))
-  const totalInWords = numberToWords(Math.floor(totalAmount)) + ' pesos colombianos'
+  const totalInWords = numberToWords(totalAmount) + ' pesos colombianos'
 
   const status = creditNote.state
   const responseInfo = creditNote.response as Record<string, unknown> | undefined
