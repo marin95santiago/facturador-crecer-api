@@ -11,6 +11,12 @@ import { forgotPassword } from './user/forgotPassword.controller'
 import { createEntity } from './entity/createEntity.controller'
 import { getAllEntities } from './entity/getAllEntities.controller'
 import { getEntityById } from './entity/getEntityById.controller'
+import { getElectronicResolutions } from './entity/getElectronicResolutions.controller'
+import { createElectronicResolution } from './entity/createElectronicResolution.controller'
+import { updateElectronicResolution } from './entity/updateElectronicResolution.controller'
+import { deleteElectronicResolution } from './entity/deleteElectronicResolution.controller'
+import { activateElectronicResolution } from './entity/activateElectronicResolution.controller'
+import { deactivateElectronicResolution } from './entity/deactivateElectronicResolution.controller'
 
 // Login controller
 import { login } from './login/login.controller'
@@ -67,6 +73,12 @@ export {
   createEntity as createEntityController,
   getAllEntities as getAllEntitiesController,
   getEntityById as getEntityByIdController,
+  getElectronicResolutions as getElectronicResolutionsController,
+  createElectronicResolution as createElectronicResolutionController,
+  updateElectronicResolution as updateElectronicResolutionController,
+  deleteElectronicResolution as deleteElectronicResolutionController,
+  activateElectronicResolution as activateElectronicResolutionController,
+  deactivateElectronicResolution as deactivateElectronicResolutionController,
   login as loginController,
   requestControlCode as requestControlCodeController,
   verifyControlCode as verifyControlCodeController,

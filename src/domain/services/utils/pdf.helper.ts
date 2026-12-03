@@ -1,8 +1,8 @@
 import { Entity as Company } from '../../../domain/entities/Entity.entity';
+import { ElectronicResolutionDocumentType } from '../../../domain/entities/ElectronicResolution.entity';
+import { getEmissionResolutionConfig } from '../entity/EntityElectronicResolution.service';
 import QRCode from 'qrcode';
 import { formatDocumentDate } from './date.helper';
-
-const PREFIX_SUPPORT_DOCUMENT_PLEMSI = process.env.PREFIX_SUPPORT_DOCUMENT_PLEMSI || 'DS';
 
 // Enums para formas y métodos de pago
 export enum PaymentForm {
@@ -13,6 +13,24 @@ export enum PaymentForm {
 export enum PaymentMethod {
   EFECTIVO = 10,
   CONSIGNACION_BANCARIA = 42,
+}
+
+/** Uses the document text, then the active resolution text. */
+function resolutionLabel(
+  documentText: string | undefined,
+  company: Company,
+  documentType: ElectronicResolutionDocumentType
+): string {
+  if (documentText !== undefined && documentText !== '') {
+    return documentText
+  }
+
+  const config = getEmissionResolutionConfig(company, documentType)
+  if (config !== null && config.resolutionText !== '') {
+    return config.resolutionText
+  }
+
+  return 'N/A'
 }
 
 /** Converts a number to its Spanish words representation, including cents. */
@@ -282,7 +300,7 @@ export const generateElectronicInvoiceHTML = async (responseData: any, company: 
 
   // Datos de la factura
   const invoiceNumber = `${invoice.prefix || ''} ${invoice.number || ''}`.trim();
-  const resolution = invoice.resolutionText || company.resolutionText || 'N/A';
+  const resolution = resolutionLabel(invoice.resolutionText, company, 'invoice');
   const issueDate = formatDate(invoice.date || new Date().toISOString());
   const issueTime = formatTime(invoice.time || '00:00');
   const cude = invoice.cude || 'N/A';
@@ -635,8 +653,17 @@ export const generateElectronicSupportDocumentHTML = async (responseData: any, c
   const sellerPhone = supportDocument.seller?.phone || 'N/A';
 
   // Datos del documento soporte
-  const documentNumber = `${supportDocument.prefix || PREFIX_SUPPORT_DOCUMENT_PLEMSI} ${supportDocument.number || ''}`.trim();
-  const resolution = supportDocument.resolutionText || company.resolutionTextDS || 'N/A';
+  let supportPrefix = ''
+  if (supportDocument.prefix) {
+    supportPrefix = String(supportDocument.prefix)
+  } else {
+    const supportResolution = getEmissionResolutionConfig(company, 'support_document')
+    if (supportResolution !== null) {
+      supportPrefix = supportResolution.prefix
+    }
+  }
+  const documentNumber = `${supportPrefix} ${supportDocument.number || ''}`.trim();
+  const resolution = resolutionLabel(supportDocument.resolutionText, company, 'support_document');
   const issueDate = formatDate(supportDocument.date || new Date().toISOString());
   const issueTime = formatTime(supportDocument.time || '00:00');
   const cude = supportDocument.cude || 'N/A';
@@ -995,12 +1022,7 @@ export const generateElectronicCreditNoteHTML = async (responseData: any, compan
   const customerPhone = creditNote.customer?.phone || 'N/A';
 
   const documentNumber = `${creditNote.prefix || ''} ${creditNote.number || ''}`.trim();
-  let resolution = 'N/A';
-  if (creditNote.resolutionText) {
-    resolution = creditNote.resolutionText;
-  } else if (company.resolutionTextNC) {
-    resolution = company.resolutionTextNC;
-  }
+  let resolution = resolutionLabel(creditNote.resolutionText, company, 'credit_note');
   const issueDate = formatDate(creditNote.date || new Date().toISOString());
   const issueTime = formatTime(creditNote.time || '00:00');
   const cude = creditNote.cude || 'N/A';
@@ -1435,8 +1457,8 @@ export const generateElectronicCreditNoteSupportDocumentHTML = async (responseDa
     resolution = String(creditNote.resolutionText)
   } else if (creditNote.resolution_number) {
     resolution = String(creditNote.resolution_number)
-  } else if (company.resolutionTextNCDS) {
-    resolution = company.resolutionTextNCDS
+  } else {
+    resolution = resolutionLabel(undefined, company, 'credit_note_support_document')
   }
 
   const issueDate = formatDate(String(creditNote.date ?? new Date().toISOString()))

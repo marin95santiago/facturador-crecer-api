@@ -8,6 +8,11 @@ import { UnhandledException } from '../../../domain/exceptions/common/Unhandled.
 import { supportDocumentPlemsiMapper } from '../../../domain/mappers/supportDocument'
 import { SupportDocumentPlemsiService } from '../../../domain/services/supportDocument/supportDocumentPlemsi.service'
 import { AxiosResponse } from 'axios'
+import {
+  applyLastNumberAfterEmission,
+  getEmissionResolutionConfig,
+  getNextDocumentNumber
+} from '../../../domain/services/entity/EntityElectronicResolution.service'
 
 dotenv.config({
   path: path.resolve(__dirname, '../../../../.env')
@@ -33,21 +38,25 @@ export class SupportDocumentCreatorUseCase {
     try {
       const entity = await this._getEntityByIdService.run(bill.entityId || '')
       if (entity) {
-        const number = entity.lastSupportDocumentNumber ? Number(entity.lastSupportDocumentNumber + 1) : 0
+        const emissionConfig = getEmissionResolutionConfig(entity, 'support_document')
+        if (emissionConfig === null) {
+          throw 'No hay una resolución activa de documento soporte configurada para esta entidad'
+        }
+
+        const number = getNextDocumentNumber(emissionConfig.lastNumber)
         bill.number = number
         const dataPlemsi = supportDocumentPlemsiMapper(bill, {
-          resolution: entity.resolutionDS ?? '',
-          resolutionText: entity.resolutionTextDS ?? ''
+          resolution: emissionConfig.resolution,
+          resolutionText: emissionConfig.resolutionText,
+          prefix: emissionConfig.prefix
         })
 
         // Validate and create bill on DIAN
         const response = await this._billPlemsiService.run(dataPlemsi, entity.apiKeyPlemsi ?? '')
 
         if (response.data.success || response.data.errCode === PLEMSI_ERROR_BILL_STILL_PENDING_EMIT_CODE) {
-          await this._entityRepository.update({
-            ...entity,
-            lastSupportDocumentNumber: number
-          })
+          const resolutions = applyLastNumberAfterEmission(entity, 'support_document', number)
+          await this._entityRepository.saveResolutions(entity.id, resolutions)
 
           try {
             await this._recordSubscriptionDocumentService.run(entity.id)
@@ -57,7 +66,10 @@ export class SupportDocumentCreatorUseCase {
 
           const regex = /(https?:\/\/[^\s]+)/g
           const matches = response.data.data.QRCode.match(regex)
-          let url = matches ? matches[0] : undefined
+          let url = undefined
+          if (matches !== null && matches.length > 0) {
+            url = matches[0]
+          }
           return { data: {...response.data, preview: url }, entityInformation: { apikey: entity.apiKeyPlemsi ?? '', number: number }}
         } else {
           throw 'Error al crear el documento soporte ante la DIAN'

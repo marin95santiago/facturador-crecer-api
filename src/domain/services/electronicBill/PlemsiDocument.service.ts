@@ -1,8 +1,11 @@
 import axios from 'axios';
 import { Entity } from '../../entities/Entity.entity';
+import {
+  getEmissionResolutionConfig,
+  getNextDocumentNumber
+} from '../../services/entity/EntityElectronicResolution.service';
 
 const URL_PLEMSI = process.env.URL_PLEMSI || '';
-const PREFIX_SUPPORT_DOCUMENT_PLEMSI = process.env.PREFIX_SUPPORT_DOCUMENT_PLEMSI || 'DS';
 const MEASURE_UNIT_UNIDAD = 70;
 
 interface PlemsiTaxTotal {
@@ -86,17 +89,22 @@ export class PlemsiDocumentService {
    * @param invoiceNumber - Número de la factura
    * @returns Datos de la factura electrónica
    */
-  async getElectronicInvoice(entity: Entity, invoiceNumber: number) {
+  async getElectronicInvoice(entity: Entity, invoiceNumber: number, invoicePrefix?: string) {
     try {
-      console.log('🔍 PlemsiDocumentService - getElectronicInvoice called with:', { invoiceNumber, prefix: entity.prefix });
-      
+      const invoiceResolution = getEmissionResolutionConfig(entity, 'invoice')
+      let prefix = ''
+      if (invoiceResolution !== null) {
+        prefix = invoiceResolution.prefix
+      }
+      if (invoicePrefix !== undefined && invoicePrefix.trim() !== '') {
+        prefix = invoicePrefix.trim()
+      }
+
       if (!entity.apiKeyPlemsi) {
         throw new Error('Clave de Plemsi no configurada para esta entidad');
       }
 
-      // Construir la URL con parámetros de paginación
-      const url = `${URL_PLEMSI}/billing/invoice/one?by=number&value=${invoiceNumber}&prefix=${entity.prefix}`;
-      console.log('🔍 PlemsiDocumentService - URL construida:', url);
+      const url = `${URL_PLEMSI}/billing/invoice/one?by=number&value=${invoiceNumber}&prefix=${prefix}`;
       
       // Realizar la petición a Plemsi
       const response = await axios.get(url, {
@@ -247,10 +255,12 @@ export class PlemsiDocumentService {
    * @returns Objeto de nota crédito con la estructura de @Untitled-1
    */
   async buildCreditNoteFromInvoice (invoice: any, entity: Entity): Promise<any> {
-
-    if (!entity.lastCreditNumber || !entity.prefixNC || !entity.resolutionNC || !entity.resolutionTextNC) {
-      throw new Error('No se ha configurado el número de nota crédito, prefijo o resolución para esta entidad');
+    const emissionConfig = getEmissionResolutionConfig(entity, 'credit_note')
+    if (emissionConfig === null) {
+      throw new Error('No hay una resolución activa de nota crédito configurada para esta entidad')
     }
+
+    const creditNoteNumber = getNextDocumentNumber(emissionConfig.lastNumber)
 
     const legalTotals = invoice.legal_monetary_totals
 
@@ -303,11 +313,8 @@ export class PlemsiDocumentService {
     const allowanceTotal = 0
 
     const creditNote = {
-      prefix: entity.prefixNC,
-      // En este punto no tenemos el consecutivo de la nota crédito desde la factura,
-      // por lo que se deja un valor por defecto. Este valor debería ser reemplazado
-      // por el consecutivo real desde la entidad/sistema que lleve la numeración.
-      number: entity.lastCreditNumber + 1,
+      prefix: emissionConfig.prefix,
+      number: creditNoteNumber,
       send_email: true,
       invoiceReference: {
         // Se usa el consecutivo completo de la factura referenciada (prefijo + número)
@@ -346,8 +353,8 @@ export class PlemsiDocumentService {
       // Por ahora no se están manejando descuentos generales a nivel de factura
       generalAllowances: [],
       items,
-      resolution: entity.resolutionNC,
-      resolutionText: entity.resolutionTextNC,
+      resolution: emissionConfig.resolution,
+      resolutionText: emissionConfig.resolutionText,
       head_note: invoice.head_note ?? '',
       foot_note: invoice.foot_note ?? '',
       notes: invoice.notes ?? '',
@@ -397,12 +404,9 @@ export class PlemsiDocumentService {
     entity: Entity,
     creditNoteNumber: number
   ): Promise<unknown> {
-    if (!entity.resolutionNCDS || !entity.resolutionTextNCDS || !entity.prefixNCDS) {
-      throw new Error('No se ha configurado la resolución de nota crédito de documento soporte para esta entidad');
-    }
-
-    if (entity.lastCreditSupportDocumentNumber === undefined) {
-      throw new Error('No se ha configurado la resolución de nota crédito de documento soporte para esta entidad');
+    const emissionConfig = getEmissionResolutionConfig(entity, 'credit_note_support_document')
+    if (emissionConfig === null) {
+      throw new Error('No hay una resolución activa de nota crédito de documento soporte configurada para esta entidad')
     }
 
     if (!entity.apiKeyPlemsi) {
@@ -520,8 +524,8 @@ export class PlemsiDocumentService {
         code: 2,
         description: 'Anulación solicitada por el emisor'
       },
-      resolution: entity.resolutionNCDS,
-      prefix: entity.prefixNCDS,
+      resolution: emissionConfig.resolution,
+      prefix: emissionConfig.prefix,
       number: creditNoteNumber,
       items,
       seller: {

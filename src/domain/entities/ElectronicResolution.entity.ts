@@ -15,3 +15,10 @@ export interface ElectronicResolution {
   documentType: ElectronicResolutionDocumentType
   active: boolean
 }
+
+export interface EmissionResolutionConfig {
+  resolution: string
+  resolutionText: string
+  prefix: string
+  lastNumber?: number
+}

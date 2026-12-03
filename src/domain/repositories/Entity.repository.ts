@@ -9,5 +9,7 @@ export interface EntityRepository {
   update: (entity: Entity) => Promise<Entity>
   /** Writes only the resolutions array. Flat resolution attributes stay unchanged. */
   saveResolutions: (entityId: string, resolutions: ElectronicResolution[]) => Promise<void>
+  /** Removes legacy flat resolution attributes. The resolutions array stays in place. */
+  removeLegacyResolutionAttributes: (entityId: string) => Promise<void>
   delete: (id: string) => Promise<void>
 }

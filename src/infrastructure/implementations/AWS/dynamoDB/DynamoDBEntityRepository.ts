@@ -363,6 +363,18 @@ export class DynamoDBEntityRepository implements EntityRepository {
     await this.client.send(new UpdateItemCommand(params))
   }
 
+  /** Removes legacy flat resolution attributes without touching the resolutions array. */
+  async removeLegacyResolutionAttributes (entityId: string): Promise<void> {
+    const params = {
+      TableName: `${this._project}-${this._environment}-${this._table}`,
+      Key: marshall({
+        id: entityId
+      }),
+      UpdateExpression: 'REMOVE resolution, resolutionText, prefix, lastElectronicBillNumber, resolutionDS, resolutionTextDS, lastSupportDocumentNumber, resolutionNC, resolutionTextNC, prefixNC, lastCreditNumber, resolutionNCDS, resolutionTextNCDS, prefixNCDS, lastCreditSupportDocumentNumber'
+    }
+    await this.client.send(new UpdateItemCommand(params))
+  }
+
   /** Deletes an entity by id. */
   async delete (id: string): Promise<void> {
     const params = {

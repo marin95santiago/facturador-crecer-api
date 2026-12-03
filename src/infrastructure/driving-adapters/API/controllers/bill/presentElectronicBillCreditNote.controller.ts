@@ -6,8 +6,12 @@ import { PermissionNotAvailableException } from '../../../../../domain/exception
 
 export const presentElectronicBillCreditNote = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const { sessionUser, number } = req.params
+  const { prefix: invoicePrefix } = req.query
 
-  const billNumber = number ? Number(`${number}`) : 0
+  let billNumber = 0
+  if (number !== undefined && number !== '') {
+    billNumber = Number(number)
+  }
 
   const electronicBillCreditNotePresenterUseCase = new ElectronicBillCreditNotePresenterUseCase()
 
@@ -25,9 +29,15 @@ export const presentElectronicBillCreditNote = async (req: Request, res: Respons
 
     if (!havePermission) throw new PermissionNotAvailableException()
 
+    let prefixParam: string | undefined
+    if (typeof invoicePrefix === 'string' && invoicePrefix.trim() !== '') {
+      prefixParam = invoicePrefix.trim()
+    }
+
     const response = await electronicBillCreditNotePresenterUseCase.run(
       session.data.user.entityId,
-      billNumber
+      billNumber,
+      prefixParam
     )
 
     res.json({ message: 'Nota crédito presentada correctamente', data: response })

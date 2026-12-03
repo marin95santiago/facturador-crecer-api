@@ -9,6 +9,11 @@ import { GetEntityByIdService } from '../../../domain/services/entity/GetEntityB
 import { RecordSubscriptionDocumentService } from '../../../domain/services/subscription/RecordSubscriptionDocument.service'
 import { UnhandledException } from '../../../domain/exceptions/common/Unhandled.exception'
 import { electronicBillPlemsiMapper } from '../../../domain/mappers/ElectronicBill/electronicBill.mapper'
+import {
+  applyLastNumberAfterEmission,
+  getEmissionResolutionConfig,
+  getNextDocumentNumber
+} from '../../../domain/services/entity/EntityElectronicResolution.service'
 
 dotenv.config({
   path: path.resolve(__dirname, '../../../../.env')
@@ -32,16 +37,21 @@ export class ElectronicBillCreatorUseCase {
   }
 
   /** Creates an electronic bill in Plemsi and stores it when the emission is accepted. */
-  async run (bill: ElectronicBill): Promise<{ data: ElectronicBill, entityInformation: { apikey: string, number: number }}> {
+  async run (bill: ElectronicBill): Promise<{ data: ElectronicBill, entityInformation: { apikey: string, number: number, prefix: string }}> {
     try {
       const entity = await this._getEntityByIdService.run(bill.entityId || '')
       if (entity) {
-        const number = entity.lastElectronicBillNumber ? Number(entity.lastElectronicBillNumber + 1) : 0
+        const emissionConfig = getEmissionResolutionConfig(entity, 'invoice')
+        if (emissionConfig === null) {
+          throw 'No hay una resolución activa de factura electrónica configurada para esta entidad'
+        }
+
+        const number = getNextDocumentNumber(emissionConfig.lastNumber)
         bill.number = number
         const dataPlemsi = electronicBillPlemsiMapper(bill, {
-          resolution: entity.resolution ?? '',
-          resolutionText: entity.resolutionText ?? '',
-          prefix: entity.prefix ?? undefined
+          resolution: emissionConfig.resolution,
+          resolutionText: emissionConfig.resolutionText,
+          prefix: emissionConfig.prefix
         })
 
         // Validate and create bill on DIAN
@@ -55,15 +65,16 @@ export class ElectronicBillCreatorUseCase {
           if (billPlemsi.data.success) {
             const regex = /(https?:\/\/[^\s]+)/g
             const matches = billPlemsi.data.data.QRCode.match(regex)
-            url = matches ? matches[0] : undefined
+            if (matches !== null && matches.length > 0) {
+              url = matches[0]
+            }
           }
+
+          const resolutions = applyLastNumberAfterEmission(entity, 'invoice', number)
 
           await Promise.all([
             this._electronicBillRepository.save({...bill, preview: url}),
-            this._entityRepository.update({
-              ...entity,
-              lastElectronicBillNumber: number
-            })
+            this._entityRepository.saveResolutions(entity.id, resolutions)
           ])
 
           try {
@@ -72,7 +83,14 @@ export class ElectronicBillCreatorUseCase {
             console.error('Failed to record subscription document', { entityId: entity.id, error })
           }
 
-          return { data: bill, entityInformation: { apikey: entity.apiKeyPlemsi ?? '', number: number }}
+          return {
+            data: bill,
+            entityInformation: {
+              apikey: entity.apiKeyPlemsi ?? '',
+              number,
+              prefix: emissionConfig.prefix
+            }
+          }
         } else {
           throw 'Error al crear la factura ante la DIAN'
         }

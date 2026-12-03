@@ -3,51 +3,44 @@ import { RecordSubscriptionDocumentService } from '../../../domain/services/subs
 import { DynamoDBEntityRepository } from '../../../infrastructure/implementations/AWS/dynamoDB/DynamoDBEntityRepository'
 import { DynamoDBSubscriptionRepository } from '../../../infrastructure/implementations/AWS/dynamoDB/DynamoDBSubscriptionRepository'
 import { UnhandledException } from '../../../domain/exceptions/common/Unhandled.exception'
+import {
+  applyLastNumberAfterEmission,
+  getEmissionResolutionConfig,
+  getNextDocumentNumber
+} from '../../../domain/services/entity/EntityElectronicResolution.service'
 
-/**
- * Caso de uso para la presentación de una nota crédito
- * a partir del número de una factura electrónica.
- *
- * En este punto aún no existe el servicio de dominio que
- * realizará la presentación real ante DIAN/Plemsi, por lo
- * que este caso de uso actúa como capa de orquestación
- * preparada para integrarse con dicho servicio más adelante.
- */
+/** Presents a credit note for an electronic invoice and stores the next consecutive after Plemsi accepts it. */
 export class ElectronicBillCreditNotePresenterUseCase {
-  /**
-   * Ejecuta la presentación de la nota crédito.
-   *
-   * @param entityId - Identificador de la entidad
-   * @param billNumber - Número de la factura sobre la cual se generará la nota crédito
-   */
-  async run (entityId: string, billNumber: number): Promise<unknown> {
+  private readonly _plemsiDocumentService: PlemsiDocumentService
 
+  constructor () {
+    this._plemsiDocumentService = new PlemsiDocumentService()
+  }
+
+  /** Presents a credit note for the given invoice number using the invoice prefix when provided. */
+  async run (entityId: string, billNumber: number, invoicePrefix?: string): Promise<unknown> {
     const dynamoDBEntityRepository = new DynamoDBEntityRepository()
-    const plemsiDocumentService = new PlemsiDocumentService()
 
-    // Obtener la entidad
     const entity = await dynamoDBEntityRepository.getById(entityId)
     if (!entity) {
       throw new Error('Entidad no encontrada')
     }
 
-    console.log('🔍 getElectronicInvoiceHTML - Entity prefix:', entity.prefix)
+    const emissionConfig = getEmissionResolutionConfig(entity, 'credit_note')
+    if (emissionConfig === null) {
+      throw new Error('No hay una resolución activa de nota crédito configurada para esta entidad')
+    }
 
-    // Obtener la factura electrónica desde PLEMSI
-    const invoiceData = await plemsiDocumentService.getElectronicInvoice(entity, billNumber)
+    const invoiceData = await this._plemsiDocumentService.getElectronicInvoice(entity, billNumber, invoicePrefix)
 
     if (!invoiceData) {
       throw new UnhandledException('Factura electrónica no encontrada')
     }
 
-    // Construir la nota crédito
-    const creditNoteData = await plemsiDocumentService.buildCreditNoteFromInvoice(invoiceData.data, entity)
-
-    // Aumentar el número de nota crédito en la entidad
-    await dynamoDBEntityRepository.update({
-      ...entity,
-      lastCreditNumber: entity.lastCreditNumber ? entity.lastCreditNumber + 1 : 1
-    })
+    const creditNoteData = await this._plemsiDocumentService.buildCreditNoteFromInvoice(invoiceData.data, entity)
+    const creditNoteNumber = getNextDocumentNumber(emissionConfig.lastNumber)
+    const resolutions = applyLastNumberAfterEmission(entity, 'credit_note', creditNoteNumber)
+    await dynamoDBEntityRepository.saveResolutions(entity.id, resolutions)
 
     try {
       const recordSubscriptionDocumentService = new RecordSubscriptionDocumentService(new DynamoDBSubscriptionRepository())

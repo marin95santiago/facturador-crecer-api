@@ -14,6 +14,7 @@ const prefixPlemsi = process.env.PREFIX_SUPPORT_DOCUMENT_PLEMSI ?? 'SETT'
 interface EntityDataForPlemsi {
   resolution: string
   resolutionText: string
+  prefix?: string
 }
 
 function calcularDigitoVerificacion(cedula: string): number {
@@ -48,7 +49,7 @@ export function supportDocumentPlemsiMapper(bill: any, entityData: EntityDataFor
   return {
     date: bill.date ?? '',
     time: getCurrentTimeInAppTimezone(),
-    prefix: prefixPlemsi,
+    prefix: entityData.prefix ?? prefixPlemsi,
     number: bill.number ?? 0,
     seller: {
       identification_number: bill.third.document ?? '',
@@ -88,7 +89,7 @@ export function supportDocumentPlemsiMapper(bill: any, entityData: EntityDataFor
 export function itemsPlemsiMapper(items: Item[], date: string) : ItemPlemsi[] {
   let response : ItemPlemsi[] = []
 
-  items.forEach(item => {
+  for (const item of items) {
     const plemsiItem: ItemPlemsi = {
       unit_measure_id: Number(item.unitMeasure?.code) ?? 0,
       line_extension_amount: toPlemsiAmount(item.total),
@@ -112,21 +113,21 @@ export function itemsPlemsiMapper(items: Item[], date: string) : ItemPlemsi[] {
     }
 
     response.push(plemsiItem)
-  })
+  }
 
   return response
 }
 
 export function taxesPlemsiMapper(taxes: Tax[]): TaxPlemsi[] {
   let response : TaxPlemsi[] = []
-  taxes.forEach(tax => {
+  for (const tax of taxes) {
     response.push({
       tax_id: Number(tax.code) ?? 0,
       percent: Number(tax.percent) ?? 0,
       tax_amount: toPlemsiAmount(tax.taxAmount),
       taxable_amount: toPlemsiAmount(tax.taxableAmount)
     })
-  })
+  }
 
   return response
 }

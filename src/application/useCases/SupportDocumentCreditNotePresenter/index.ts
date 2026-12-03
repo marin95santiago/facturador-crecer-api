@@ -3,6 +3,11 @@ import { RecordSubscriptionDocumentService } from '../../../domain/services/subs
 import { DynamoDBEntityRepository } from '../../../infrastructure/implementations/AWS/dynamoDB/DynamoDBEntityRepository'
 import { DynamoDBSubscriptionRepository } from '../../../infrastructure/implementations/AWS/dynamoDB/DynamoDBSubscriptionRepository'
 import { UnhandledException } from '../../../domain/exceptions/common/Unhandled.exception'
+import {
+  applyLastNumberAfterEmission,
+  getEmissionResolutionConfig,
+  getNextDocumentNumber
+} from '../../../domain/services/entity/EntityElectronicResolution.service'
 
 const PLEMSI_ERROR_BILL_STILL_PENDING_EMIT_CODE = process.env.PLEMSI_ERROR_BILL_STILL_PENDING_EMIT_CODE || ''
 
@@ -18,13 +23,9 @@ export class SupportDocumentCreditNotePresenterUseCase {
       throw new Error('Entidad no encontrada')
     }
 
-    if (
-      !entity.resolutionNCDS ||
-      !entity.resolutionTextNCDS ||
-      !entity.prefixNCDS ||
-      entity.lastCreditSupportDocumentNumber === undefined
-    ) {
-      throw new Error('No se ha configurado la resolución de nota crédito de documento soporte para esta entidad')
+    const emissionConfig = getEmissionResolutionConfig(entity, 'credit_note_support_document')
+    if (emissionConfig === null) {
+      throw new Error('No hay una resolución activa de nota crédito de documento soporte configurada para esta entidad')
     }
 
     const supportDocumentResponse = await plemsiDocumentService.getElectronicSupportDocument(entity, cude)
@@ -34,7 +35,7 @@ export class SupportDocumentCreditNotePresenterUseCase {
       throw new UnhandledException('Documento soporte no encontrado')
     }
 
-    const creditNoteNumber = entity.lastCreditSupportDocumentNumber + 1
+    const creditNoteNumber = getNextDocumentNumber(emissionConfig.lastNumber)
 
     const creditNoteResponse = await plemsiDocumentService.buildCreditNoteSupportDocumentFromSupportDocument(
       supportDocumentData,
@@ -49,10 +50,8 @@ export class SupportDocumentCreditNotePresenterUseCase {
       throw new Error('Error al presentar la nota crédito de documento soporte ante la DIAN')
     }
 
-    await dynamoDBEntityRepository.update({
-      ...entity,
-      lastCreditSupportDocumentNumber: creditNoteNumber
-    })
+    const resolutions = applyLastNumberAfterEmission(entity, 'credit_note_support_document', creditNoteNumber)
+    await dynamoDBEntityRepository.saveResolutions(entity.id, resolutions)
 
     try {
       const recordSubscriptionDocumentService = new RecordSubscriptionDocumentService(new DynamoDBSubscriptionRepository())
