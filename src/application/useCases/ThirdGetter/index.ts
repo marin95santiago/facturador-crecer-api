@@ -1,5 +1,6 @@
 import { Third } from '../../../domain/entities/Third.entity'
 import { ThirdRepository } from '../../../domain/repositories/Third.repository'
+import { removeWorkerProfile } from '../../../domain/services/third/ThirdWorkerData.service'
 
 export class ThirdGetterUseCase {
   private readonly _thirdRepository: ThirdRepository
@@ -8,8 +9,18 @@ export class ThirdGetterUseCase {
     this._thirdRepository = thirdRepository
   }
 
-  async run (entityId: string, limit?: number, lastEvaluatedKey?: any): Promise<{ lastEvaluatedKey: any, thirds: Third[] }> {
+  /** Lists thirds. Worker data is returned only when the user can manage it. */
+  async run (entityId: string, canManageWorker: boolean, limit?: number, lastEvaluatedKey?: any): Promise<{ lastEvaluatedKey: any, thirds: Third[] }> {
     const response: { lastEvaluatedKey: any, thirds: Third[] } = await this._thirdRepository.getAll(entityId, limit, lastEvaluatedKey)
-    return response
+    if (canManageWorker) {
+      return response
+    }
+
+    const thirds: Third[] = []
+    for (const third of response.thirds) {
+      thirds.push(removeWorkerProfile(third))
+    }
+
+    return { lastEvaluatedKey: response.lastEvaluatedKey, thirds }
   }
 }

@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express'
 import { DynamoDBThirdRepository } from '../../../../implementations/AWS/dynamoDB/DynamoDBThirdRepository'
 import { ThirdUpdaterUseCase } from '../../../../../application/useCases/ThirdUpdater'
-import { validatePermission } from '../../utils'
+import { canManageWorkerData, validatePermission } from '../../utils'
 import permissionsList from '../../permission.json'
 import { PermissionNotAvailableException } from '../../../../../domain/exceptions/common/PermissionNotAvailable.exception'
 
@@ -19,7 +19,9 @@ export const updateThird = async (req: Request, res: Response, next: NextFunctio
     
     if (!havePermission) throw new PermissionNotAvailableException()
 
-    const thirdUpdated = await thirdUpdaterUseCase.run(req.body)
+    const canManageWorker = canManageWorkerData(session.data.user.permissions)
+
+    const thirdUpdated = await thirdUpdaterUseCase.run(req.body, canManageWorker)
 
     res.json(thirdUpdated)
     return

@@ -1,8 +1,12 @@
-export type ElectronicResolutionDocumentType =
-  | 'invoice'
-  | 'support_document'
-  | 'credit_note'
-  | 'credit_note_support_document'
+export const ELECTRONIC_RESOLUTION_DOCUMENT_TYPES = [
+  'invoice',
+  'support_document',
+  'credit_note',
+  'credit_note_support_document',
+  'payroll'
+] as const
+
+export type ElectronicResolutionDocumentType = typeof ELECTRONIC_RESOLUTION_DOCUMENT_TYPES[number]
 
 export interface ElectronicResolution {
   id: string

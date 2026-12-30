@@ -26,3 +26,13 @@ export function toPlemsiAmount(value: unknown): number {
   }
   return roundToMaxDecimals(numeric)
 }
+
+/** Rounds a monetary value to cents. Payroll amounts are always 2 decimals, whatever MAX_PRICE_DECIMALS says. */
+export function roundToCents(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100
+}
+
+/** Formats a monetary value as the 2-decimals string Plemsi payroll expects. */
+export function toCentsString(value: number | undefined): string {
+  return roundToCents(Number(value ?? 0)).toFixed(2)
+}

@@ -27,6 +27,12 @@
     "present_credit_note": "support_document_present_credit_note",
     "list_credit_note": "support_document_list_credit_note"
   },
+  "payroll": {
+    "view": "payroll_view",
+    "create": "payroll_create",
+    "list": "payroll_list",
+    "worker_manage": "payroll_worker_manage"
+  },
   "item": {
     "view": "item_view",
     "create": "item_create",

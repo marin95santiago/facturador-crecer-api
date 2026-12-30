@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express'
 import { DynamoDBThirdRepository } from '../../../../implementations/AWS/dynamoDB/DynamoDBThirdRepository'
 import { ThirdCreatorUseCase } from '../../../../../application/useCases/ThirdCreator'
-import { validatePermission } from '../../utils'
+import { canManageWorkerData, validatePermission } from '../../utils'
 import permissionsList from '../../permission.json'
 import { PermissionNotAvailableException } from '../../../../../domain/exceptions/common/PermissionNotAvailable.exception'
 
@@ -19,7 +19,9 @@ export const createThird = async (req: Request, res: Response, next: NextFunctio
     phone,
     address,
     city,
-    email
+    email,
+    isWorker,
+    workerProfile
   } = req.body
 
   const { sessionUser } = req.params
@@ -33,6 +35,8 @@ export const createThird = async (req: Request, res: Response, next: NextFunctio
     const havePermission = validatePermission(permissionsList.third.create, session.data.user.permissions, doesSuperAdminHavePermission)
 
     if (!havePermission) throw new PermissionNotAvailableException()
+
+    const canManageWorker = canManageWorkerData(session.data.user.permissions)
 
     const thirdCreated = await thirdCreatorUseCase.run({
       entityId: session.data.user.entityId,
@@ -48,8 +52,10 @@ export const createThird = async (req: Request, res: Response, next: NextFunctio
       phone,
       address,
       city,
-      email
-    })
+      email,
+      isWorker,
+      workerProfile
+    }, canManageWorker)
 
     res.json(thirdCreated)
   } catch (error) {

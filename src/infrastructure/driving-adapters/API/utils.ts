@@ -17,3 +17,8 @@ export const validatePermission = (permission: string, userPermissions: string[]
   havePermission = userPermissions.some(element => element === permission)
   return havePermission
 }
+
+/** Returns whether the session user can see and edit the payroll data of workers. */
+export const canManageWorkerData = (userPermissions: string[]): boolean => {
+  return validatePermission(permissionList.payroll.worker_manage, userPermissions, true)
+}

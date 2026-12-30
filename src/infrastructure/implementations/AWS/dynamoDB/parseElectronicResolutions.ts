@@ -3,22 +3,14 @@ import {
   ElectronicResolution,
   ElectronicResolutionDocumentType
 } from 'domain/entities/ElectronicResolution.entity'
+import { isElectronicResolutionDocumentType } from '../../../../domain/services/entity/EntityElectronicResolution.service'
 
 function isDocumentType(value: string | undefined): value is ElectronicResolutionDocumentType {
-  if (value === 'invoice') {
-    return true
-  }
-  if (value === 'support_document') {
-    return true
-  }
-  if (value === 'credit_note') {
-    return true
-  }
-  if (value === 'credit_note_support_document') {
-    return true
+  if (value === undefined) {
+    return false
   }
 
-  return false
+  return isElectronicResolutionDocumentType(value)
 }
 
 /** Reads the resolutions array from a DynamoDB entity item. Missing attribute stays undefined. */

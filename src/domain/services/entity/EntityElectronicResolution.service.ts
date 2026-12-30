@@ -1,5 +1,6 @@
 import { Entity } from '../../entities/Entity.entity'
 import {
+  ELECTRONIC_RESOLUTION_DOCUMENT_TYPES,
   ElectronicResolution,
   ElectronicResolutionDocumentType,
   EmissionResolutionConfig
@@ -13,20 +14,7 @@ export function entityHasResolutionsArray(entity: Entity): boolean {
 
 /** Returns whether the value is one of the supported resolution document types. */
 export function isElectronicResolutionDocumentType(value: string): value is ElectronicResolutionDocumentType {
-  if (value === 'invoice') {
-    return true
-  }
-  if (value === 'support_document') {
-    return true
-  }
-  if (value === 'credit_note') {
-    return true
-  }
-  if (value === 'credit_note_support_document') {
-    return true
-  }
-
-  return false
+  return (ELECTRONIC_RESOLUTION_DOCUMENT_TYPES as readonly string[]).includes(value)
 }
 
 /** Rejects a consecutive that is missing, infinite, or negative. */

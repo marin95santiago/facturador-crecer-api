@@ -40,6 +40,12 @@ import { presentElectronicBillCreditNote } from './bill/presentElectronicBillCre
 
 // Support Document
 import { createSupportDocument } from './supportDocument/createSupportDocument.controller'
+import { createPayroll } from './payroll/createPayroll.controller'
+import { getPayrolls } from './payroll/getPayrolls.controller'
+import { getPayroll } from './payroll/getPayroll.controller'
+import { getPayrollXml } from './payroll/getPayrollXml.controller'
+import { getPayrollPdf } from './payroll/getPayrollPdf.controller'
+import { getPayrollPaymentPeriods } from './payroll/getPayrollPaymentPeriods.controller'
 import { getCreditNoteSupportDocumentHTML } from './supportDocument/getCreditNoteSupportDocumentHTML.controller'
 import { getCreditNoteSupportDocumentsFromPlemsi } from './supportDocument/getCreditNoteSupportDocumentsFromPlemsi.controller'
 import { getSupportDocument } from './supportDocument/getSupportDocument.controller'
@@ -96,6 +102,12 @@ export {
   getCreditNotesFromPlemsi as getCreditNotesFromPlemsiController,
   presentElectronicBillCreditNote as presentElectronicBillCreditNoteController,
   createSupportDocument as createSupportDocumentController,
+  createPayroll as createPayrollController,
+  getPayrolls as getPayrollsController,
+  getPayroll as getPayrollController,
+  getPayrollXml as getPayrollXmlController,
+  getPayrollPdf as getPayrollPdfController,
+  getPayrollPaymentPeriods as getPayrollPaymentPeriodsController,
   getCreditNoteSupportDocumentHTML as getCreditNoteSupportDocumentHTMLController,
   getCreditNoteSupportDocumentsFromPlemsi as getCreditNoteSupportDocumentsFromPlemsiController,
   getSupportDocument as getSupportDocumentController,

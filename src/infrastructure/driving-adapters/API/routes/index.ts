@@ -6,6 +6,7 @@ import entityRoutes from './entity.routes'
 import itemRoutes from './item.routes'
 import thirdRoutes from './third.routes'
 import supportDocumentRoutes from './supportDocument.routes'
+import payrollRoutes from './payroll.routes'
 import emailRoutes from './email.routes'
 import adminRoutes from './admin.routes'
 import { UserAlreadyExistException } from '../../../../domain/exceptions/user/UserAlreadyExist.exception'
@@ -37,6 +38,7 @@ route.use('/api/v2/entity', entityRoutes)
 route.use('/api/v2/item', itemRoutes)
 route.use('/api/v2/third', thirdRoutes)
 route.use('/api/v2/support-document', supportDocumentRoutes)
+route.use('/api/v2/payroll', payrollRoutes)
 route.use('/api/v2/email', emailRoutes)
 route.use('/api/v2/admin', adminRoutes)
 

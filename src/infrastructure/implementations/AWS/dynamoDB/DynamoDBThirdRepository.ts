@@ -1,9 +1,9 @@
 import path from 'path'
 import * as dotenv from 'dotenv'
-import { DynamoDBClient, PutItemCommand, QueryCommand, GetItemCommand } from '@aws-sdk/client-dynamodb'
-import { marshall } from '@aws-sdk/util-dynamodb'
+import { AttributeValue, DynamoDBClient, PutItemCommand, QueryCommand, GetItemCommand } from '@aws-sdk/client-dynamodb'
+import { marshall, unmarshall } from '@aws-sdk/util-dynamodb'
 import { ThirdRepository } from '../../../../domain/repositories/Third.repository'
-import { Third } from '../../../../domain/entities/Third.entity'
+import { Third, WorkerProfile } from '../../../../domain/entities/Third.entity'
 import { batchDeleteItems } from './batchDeleteItems'
 
 dotenv.config({
@@ -25,6 +25,21 @@ export class DynamoDBThirdRepository implements ThirdRepository {
     this._table = 'Thirds'
   }
 
+  /** Reads the optional worker attributes of a stored third. */
+  private parseWorkerFields (item: Record<string, AttributeValue>): { isWorker?: boolean, workerProfile?: WorkerProfile } {
+    const fields: { isWorker?: boolean, workerProfile?: WorkerProfile } = {}
+
+    if (item.isWorker?.BOOL === true) {
+      fields.isWorker = true
+    }
+
+    if (item.workerProfile?.M !== undefined) {
+      fields.workerProfile = unmarshall(item.workerProfile.M) as WorkerProfile
+    }
+
+    return fields
+  }
+
   async save(third: Third): Promise<Third> {
     const params = {
       TableName: `${this._project}-${this._environment}-${this._table}`,
@@ -42,8 +57,10 @@ export class DynamoDBThirdRepository implements ThirdRepository {
         phone: third.phone ?? null,
         address: third.address ?? null,
         city: third.city ?? null,
-        email: third.email ?? null
-      })
+        email: third.email ?? null,
+        isWorker: third.isWorker ?? false,
+        workerProfile: third.workerProfile ?? null
+      }, { removeUndefinedValues: true })
     }
 
     await this.client.send(new PutItemCommand(params))
@@ -68,8 +85,10 @@ export class DynamoDBThirdRepository implements ThirdRepository {
         phone: third.phone ?? null,
         address: third.address ?? null,
         city: third.city ?? null,
-        email: third.email ?? null
-      })
+        email: third.email ?? null,
+        isWorker: third.isWorker ?? false,
+        workerProfile: third.workerProfile ?? null
+      }, { removeUndefinedValues: true })
     }
     await this.client.send(new PutItemCommand(params))
 
@@ -151,7 +170,8 @@ export class DynamoDBThirdRepository implements ThirdRepository {
               description: item.city.M.description.S ?? ''
             }
           : undefined,
-        email: item.email.S ?? ''
+        email: item.email.S ?? '',
+        ...this.parseWorkerFields(item)
       }
     })
     
@@ -220,7 +240,8 @@ export class DynamoDBThirdRepository implements ThirdRepository {
             description: item.city.M.description.S ?? ''
           }
         : undefined,
-      email: item.email.S ?? ''
+      email: item.email.S ?? '',
+      ...this.parseWorkerFields(item)
     }
 
     return third

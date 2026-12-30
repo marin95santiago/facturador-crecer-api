@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express'
 import { DynamoDBThirdRepository } from '../../../../implementations/AWS/dynamoDB/DynamoDBThirdRepository'
 import { ThirdGetterByDocumentUseCase } from '../../../../../application/useCases/ThirdGetterByDocument'
-import { validatePermission } from '../../utils'
+import { canManageWorkerData, validatePermission } from '../../utils'
 import permissionsList from '../../permission.json'
 import { PermissionNotAvailableException } from '../../../../../domain/exceptions/common/PermissionNotAvailable.exception'
 
@@ -22,7 +22,9 @@ export const getThirdByDocument = async (req: Request, res: Response, next: Next
 
     if (!havePermission) throw new PermissionNotAvailableException()
 
-    const response = await thirdGetterByDocumentUseCase.run(params.document, session.data.user.entityId)
+    const canManageWorker = canManageWorkerData(session.data.user.permissions)
+
+    const response = await thirdGetterByDocumentUseCase.run(params.document, session.data.user.entityId, canManageWorker)
     res.json(response)
     return
   } catch (e) { 
